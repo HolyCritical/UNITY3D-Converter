@@ -70,20 +70,18 @@ did anything. Folders are now renamed to `ios` by default.
 
 ## Run from source
 
-Needs Python 3.11 or newer. `start-webclient.bat` sets everything up on the
-first run and opens the app. `build-exe.bat` builds `dist\UNITY3D-Converter.exe`.
+Needs Python 3.13 (the shipped build's runtime loads on that version only).
+`start-webclient.bat` sets everything up on the first run and opens the app.
+`build-exe.bat` builds `dist\UNITY3D-Converter.exe`.
 
 ```
 .venv\Scripts\python.exe -m u3dconv convert "D:\My pack"
-.venv\Scripts\python.exe -m unittest discover tests
 ```
 
 ## Notes
 
 - Works on extracted packs, not on APK or IPA files. Native code is not converted.
-- The iOS shader packages are found by name: Unity calls a bundle's archive
-  `CAB-` plus the MD4 of its path, so the iOS name follows from the iOS path. If a
-  game uses other names, set `U3DCONV_IOS_SHADER_CAB=shadervariants.unity3d=<hash>`.
+- Shader packages are matched to their iOS counterparts automatically.
 
 ## License
 
