@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UNITY3D Converter</string>
+    <string name="starting">Starting…</string>
+    <string name="working">Converting your pack</string>
+    <string name="hold">Hold the file until it is selected, then press Open</string>
+    <string name="channel">Conversion</string>
+
+    <color name="background">#14161A</color>
+    <color name="accent">#4F9DFF</color>
+    <color name="dim">#9AA2B1</color>
+
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+</resources>

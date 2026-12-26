@@ -194,8 +194,8 @@
 
   <section id="step-drop">
     <div id="drop">
-      <h2 id="drop-title" tabindex="-1">Drop your Android pack here</h2>
-      <p class="dim" id="drop-hint">A folder, a .zip, or a single .unity3d file</p>
+      <h2 id="drop-title" tabindex="-1"></h2>
+      <p class="dim" id="drop-hint"></p>
       <div class="actions" id="pickers">
         <button type="button" id="pick-folder">Choose folder</button>
         <button type="button" id="pick-file">Choose zip or file</button>
@@ -245,7 +245,7 @@
 
 </main>
 
-<footer class="dim">Everything stays on this computer. Nothing is uploaded. <span id="version"></span></footer>
+<footer class="dim">Everything stays on this <span id="device">computer</span>. Nothing is uploaded. <span id="version"></span></footer>
 
 <script>
 (function () {
@@ -256,6 +256,9 @@
   var job = null;      // id of the open pack
   var ticket = 0;      // changes on every restart, so late answers are ignored
   var loading = false;
+  // Inside the Android app, which picks and saves files itself: a page there
+  // cannot open a folder, and nothing can be dropped on it.
+  var app = window.u3dApp;
 
   // ---------------------------------------------------------------- helpers
 
@@ -309,7 +312,7 @@
 
   function setLoading(title, hint) {
     loading = !!title;
-    $("drop-title").textContent = title || "Drop your Android pack here";
+    $("drop-title").textContent = title || (app ? "Choose your Android pack" : "Drop your Android pack here");
     $("drop-hint").textContent = title ? hint || "" : "A folder, a .zip, or a single .unity3d file";
     $("pickers").hidden = loading;
   }
@@ -442,8 +445,8 @@
     }).catch(function () { say("Those files could not be read. Try the Choose button instead."); });
   });
 
-  $("pick-folder").addEventListener("click", function () { $("folder").click(); });
-  $("pick-file").addEventListener("click", function () { $("file").click(); });
+  $("pick-folder").addEventListener("click", function () { if (app) { app.pickFolder(); } else { $("folder").click(); } });
+  $("pick-file").addEventListener("click", function () { if (app) { app.pickFile(); } else { $("file").click(); } });
   $("folder").addEventListener("change", function () {
     var items = Array.prototype.map.call(this.files, function (f) {
       return { path: f.webkitRelativePath, file: f };
@@ -456,6 +459,14 @@
     this.value = "";
     if (f) { open(stem(f.name), [{ path: f.name, file: f }]); }
   });
+
+  // The Android app calls these while it copies in the pack that was picked.
+  window.u3dPage = {
+    loading: function (name, hint) { say(""); setLoading("Reading " + name, hint); },
+    opened: function (id, name) { ticket += 1; remember(id); setLoading("Reading " + name); prepare(ticket); },
+    failed: function (text) { restart(); say(text); },
+    say: say
+  };
 
   // ------------------------------------------------------------ converting
 
@@ -490,6 +501,8 @@
 
   // ---------------------------------------------------------------- result
 
+  var filename = "";
+
   function finish(sum) {
     var good = sum.total - sum.failed, title = $("result-title");
     title.classList.toggle("partial", sum.failed > 0);
@@ -518,11 +531,13 @@
     if (sum.copied) { facts.push(["Other files, unchanged", sum.copied.toLocaleString()]); }
     facts.push(["Time", plural(sum.seconds || 1, "second")]);
     fill($("facts"), facts);
-    $("download").textContent = "Download iOS pack (" + sum.size + ")";
+    filename = sum.filename;
+    $("download").textContent = (app ? "Save" : "Download") + " iOS pack (" + sum.size + ")";
     show("done", "result-title");
   }
 
   $("download").addEventListener("click", function () {
+    if (app) { app.save(job, filename); return; }
     window.location.href = "/api/jobs/" + job + "/download";
   });
   Array.prototype.forEach.call(document.querySelectorAll(".restart"), function (b) {
@@ -531,6 +546,8 @@
 
   // ----------------------------------------------------------------- start
 
+  setLoading(null);
+  if (app) { $("device").textContent = "device"; }
   api("GET", "start").then(function (s) {
     $("version").textContent = "Version " + s.version;
     if (s.job) {
@@ -541,7 +558,7 @@
       return;
     }
     // After a page reload, go back to a conversion that is still there.
-    var saved = sessionStorage.getItem("job");
+    var saved = sessionStorage.getItem("job") || s.open;
     if (!saved) { return; }
     api("GET", "jobs/" + saved).then(function (state) {
       job = saved;

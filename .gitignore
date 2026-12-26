@@ -10,6 +10,19 @@ obf_out/
 .pyarmor/
 pyarmor.bug.log
 
+# --- android build output, and the wheels build_wheels.py makes again ---
+android/.gradle/
+android/local.properties
+android/native/work/
+android/wheels/*
+!android/wheels/u3dconv-*.whl
+
+# --- the android release key ---
+signing.properties
+*.p12
+*.jks
+*.keystore
+
 # --- private plain source (this repo ships the obfuscated build only) ---
 source-plain/
 tests/

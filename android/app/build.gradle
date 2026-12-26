@@ -1,0 +1,100 @@
+plugins {
+    id "com.android.application"
+    id "com.chaquo.python"
+}
+
+def wheels = rootProject.file("wheels")
+def converter = wheels.list().toList().collect { (it =~ /^u3dconv-(\d+)\.(\d+)\.(\d+)-/) }.find { it.find() }
+if (converter == null) {
+    throw new GradleException("There is no u3dconv wheel in ${wheels}. See android/README.md.")
+}
+def (major, minor, patch) = (1..3).collect { converter.group(it) as int }
+
+// The release key stays out of the repository. Without it the APK is unsigned.
+def signing = new Properties()
+def signingFile = file(findProperty("u3d.signing") ?: rootProject.file("signing.properties"))
+if (signingFile.exists()) {
+    signingFile.withInputStream { signing.load(it) }
+}
+
+android {
+    namespace = "io.github.holycritical.u3dconverter"
+    compileSdk {
+        version = release(36) { minorApiLevel = 1 }
+    }
+
+    defaultConfig {
+        applicationId = "io.github.holycritical.u3dconverter"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = "${major}.${minor}.${patch}"
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a", "x86", "x86_64"
+        }
+    }
+
+    signingConfigs {
+        if (!signing.isEmpty()) {
+            release {
+                storeFile = new File(signingFile.parentFile, signing.storeFile)
+                storePassword = signing.storePassword
+                keyAlias = signing.keyAlias
+                keyPassword = signing.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        // 3.11 is the last version for 32-bit devices, BlueStacks' default included.
+        version = "3.11"
+        if (project.hasProperty("u3d.python")) {
+            buildPython(project.property("u3d.python"))
+        }
+        pip {
+            // Everything is listed here, so nothing slips in unpinned.
+            options "--no-deps", "--find-links", wheels.absolutePath
+            install "u3dconv==${major}.${minor}.${patch}"
+            install "UnityPy==1.25.4"
+            install "texture2ddecoder==1.0.6"
+            install "astc-encoder-py==0.1.12"
+            install "archspec==0.2.9+android"
+            install "fmod_toolkit==0.1.3+android"
+            install "lz4==4.4.5"
+            install "Brotli==1.2.0"
+            install "pillow==11.3.0"
+            install "tpk_ar==0.2.4"
+            install "fsspec==2026.9.0"
+            install "attrs==26.1.0"
+            install "Flask==3.1.3"
+            install "Werkzeug==3.1.9"
+            install "Jinja2==3.1.6"
+            install "MarkupSafe==3.0.4"
+            install "itsdangerous==2.2.0"
+            install "click==8.5.1"
+            install "blinker==1.9.0"
+        }
+        pyc {
+            src = true
+            pip = true
+        }
+    }
+}
+
+// Chaquopy only looks at the list above, not at the wheels themselves.
+tasks.matching { it.name ==~ /install\w+PythonRequirements/ }.configureEach {
+    inputs.files(fileTree(wheels)).withPathSensitivity(PathSensitivity.NAME_ONLY)
+}

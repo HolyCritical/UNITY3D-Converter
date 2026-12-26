@@ -16,6 +16,17 @@ computer and nothing is uploaded. Close the black window to quit.
 
 Windows may warn about an unknown publisher, because the file is not signed.
 
+### On Android
+
+1. Build the app as described in [`android`](android/README.md) and open the APK
+   on your device. Android asks you to allow installs from that source once.
+2. Choose your pack: a folder, a `.zip` or a single `.unity3d` file. On Android 7
+   hold a `.zip` to select it, then press **Open**.
+3. Pick a texture quality, press **Convert to iOS**, then save the result.
+
+Needs Android 7 or newer. The result is the same as on a computer, but it takes
+longer. A conversion keeps running while you use other apps.
+
 ## What it does
 
 | | |

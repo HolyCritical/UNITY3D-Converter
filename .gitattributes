@@ -9,5 +9,15 @@
 *.txt text eol=lf
 *.html text eol=lf
 
+# The Android build. gradlew is a shell script and breaks with CRLF.
+gradlew text eol=lf
+*.java text eol=lf
+*.gradle text eol=lf
+*.properties text eol=lf
+*.xml text eol=lf
+*.sha256 text eol=lf
+
 # The obfuscated modules and native runtime are binary.
 *.pyd binary
+*.whl binary
+*.jar binary
