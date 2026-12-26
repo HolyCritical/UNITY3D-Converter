@@ -4,9 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "u3dconv"
-version = "1.0.0"
+version = "1.1.0"
+dynamic = ["dependencies"]
 description = "Convert Unity asset bundles between platforms (Android to iOS): platform retarget, ASTC texture re-encode, shader externals"
 readme = "README.md"
+# The shipped build is obfuscated with PyArmor; its runtime .pyd is compiled
+# for CPython 3.13 and loads on that version only.
 requires-python = ">=3.13,<3.14"
 license = {file = "LICENSE"}
 keywords = ["unity", "asset-bundle", "astc", "etc", "texture", "unitypy"]
@@ -16,7 +19,11 @@ u3dconv = "u3dconv.cli:main"
 u3dconv-web = "u3dconv.web:main"
 
 [tool.setuptools]
-packages = ["u3dconv"]
+packages = ["u3dconv", "u3dconv.pyarmor_runtime_000000"]
 
 [tool.setuptools.package-data]
-u3dconv = ["webui.html", "pyarmor_runtime_000000/*.pyd", "pyarmor_runtime_000000/*.so"]
+u3dconv = ["webui.html"]
+"u3dconv.pyarmor_runtime_000000" = ["*.pyd", "*.so", "*.dylib"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}

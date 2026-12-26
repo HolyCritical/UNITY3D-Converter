@@ -1,81 +1,89 @@
 # .UNITY3D Android 2 iOS
 
-Converts Unity3D asset bundles from Android to iOS. Retargets the platform flag
-and re-encodes Android GPU textures to ASTC.
+Converts Unity asset packs from Android to iOS, and checks that iOS can read
+the result.
 
-## Download it
+## Use it
 
-Grab the portable build from [Releases](../../releases/latest). No Python, no
-installer, no setup.
+1. Download `UNITY3D-Converter.exe` from [Releases](../../releases/latest).
+   It is a single file. No installer and no Python needed.
+2. Double-click it. The converter opens in your browser.
+3. Drop your pack on the page: a folder, a `.zip` or a single `.unity3d` file.
+4. Pick a texture quality, press **Convert to iOS**, then download the result.
 
-1. Download `UNITY3D-Converter-Portable.zip`
-2. Extract anywhere, e.g. `C:\Tools\UNITY3D-Converter`
-3. Double-click `start-webclient.bat`
+You can also drop a pack straight onto the `.exe`. Everything runs on your
+computer and nothing is uploaded. Close the black window to quit.
 
-Your browser opens `http://127.0.0.1:8765/`. Drop a `.zip` of a bundle pack,
-pick a quality, download the iOS pack. Everything runs on your machine, nothing
-is uploaded.
+Windows may warn about an unknown publisher, because the file is not signed.
 
-Command line, from inside the extracted folder:
+## What it does
+
+| | |
+|---|---|
+| Platform | Marks every bundle as built for iOS |
+| Textures | Re-encodes ETC, ETC2, ATC, DXT and BC textures to ASTC, with every mipmap and cubemap face |
+| Shaders | Links each material, preload list and UI component to the iOS copy of the package it used on Android |
+| Paths | Renames `android` folders to `ios`, on disk and inside the bundles |
+| Sound banks | Checks them and copies them unchanged |
+
+Anything else in the pack is copied as it is.
+
+### The iOS check
+
+After converting, every bundle is opened again from disk. The check fails if:
+
+- it is not marked as iOS, or still links to an Android package or path
+- a texture is in a format iOS cannot read, or its data is not exactly the size
+  the GPU will read
+- it contains a shader compiled for Android only
+- any other object differs from the original in any way
+
+The check covers the files, not the game. Try the pack on a device before you
+share it. ASTC needs an A8 chip (iPhone 6) or newer.
+
+## Command line
 
 ```
-run-cli.bat convert "D:\pack" -o out --rename-platform-dirs
-run-cli.bat inspect "D:\pack"
-run-cli.bat --help
+UNITY3D-Converter.exe convert "D:\My pack"
+UNITY3D-Converter.exe check   "D:\My pack - iOS"
+UNITY3D-Converter.exe inspect "D:\My pack"
 ```
 
-Windows only. The bundle carries its own Python 3.13 runtime, so do not delete
-or move the `python\` folder.
+`convert` writes `D:\My pack - iOS` next to the original. A `.zip` gives a `.zip`.
+
+| option | default | meaning |
+|---|---|---|
+| `-o` | next to the source | where to write; a name ending in `.zip` makes a zip |
+| `--astc-block` | `6` | `4` sharpest, `6` balanced, `8` small, `12` smallest |
+| `--dry-run` | off | try everything, write nothing |
+| `--report` | none | write a JSON report |
+| `--keep-platform-dirs` | off | do not rename `android` folders |
+| `--flatten` | off | drop wrapper folders from the output |
+| `--aggressive` | off | also compress uncompressed textures |
+| `--no-mips` | off | drop mipmaps |
+| `--packer` | `original` | `original`, `none`, `lz4`, `lz4hc`, `lzma` |
+| `--jobs` | all cores but one | threads to use |
+| `--no-verify` | off | skip the iOS check |
+
+Commands written for version 1.0 still work, except `--to android`, which never
+did anything. Folders are now renamed to `ios` by default.
 
 ## Run from source
 
-If you would rather use the repository instead of the portable build, you need
-**Python 3.13 exactly** installed — newer versions cannot load the compiled
-runtime and have no prebuilt wheels for the dependencies.
+Needs Python 3.11 or newer. `start-webclient.bat` sets everything up on the
+first run and opens the app. `build-exe.bat` builds `dist\UNITY3D-Converter.exe`.
 
 ```
-install-dependencies.bat
+.venv\Scripts\python.exe -m u3dconv convert "D:\My pack"
+.venv\Scripts\python.exe -m unittest discover tests
 ```
-
-Creates `.venv`, installs dependencies, and verifies the tool loads. Then:
-
-```
-start-webclient.bat
-```
-
-or on the command line:
-
-```
-.venv\Scripts\python.exe -m u3dconv convert "D:\pack" -o out --rename-platform-dirs
-.venv\Scripts\python.exe -m u3dconv inspect "D:\pack"
-```
-
-## Options
-
-| flag | default | meaning |
-|---|---|---|
-| `--to` | `ios` | target platform |
-| `--astc-block` | `6` | `4` best quality, `6` balanced, `8` smaller, `12` smallest |
-| `--rename-platform-dirs` | off | rename `android` folders to `ios` |
-| `--flatten` | off | drop wrapper folders from the output |
-| `--aggressive` | off | also re-encode uncompressed textures |
-| `--no-mips` | off | drop mipmaps instead of preserving |
-| `--packer` | `original` | `original`, `none`, `lz4`, `lz4hc`, `lzma` |
-| `--jobs` | CPU count | worker processes |
-| `--dry-run` | off | analyze without writing |
-| `--report` | none | write a JSON report |
-
-Full list: `run-cli.bat --help`
 
 ## Notes
 
-- Textures already ASTC or PVRTC are left untouched.
-- Sound banks are verified and copied byte-for-byte; they need no re-encoding.
-- Folder structure is mirrored exactly and checked after every run.
-- iOS side needs A8 (iPhone 6) or newer for ASTC.
-
-Assets convert; native code does not. Operates on extracted bundle trees, not
-APK/IPA containers.
+- Works on extracted packs, not on APK or IPA files. Native code is not converted.
+- The iOS shader packages are found by name: Unity calls a bundle's archive
+  `CAB-` plus the MD4 of its path, so the iOS name follows from the iOS path. If a
+  game uses other names, set `U3DCONV_IOS_SHADER_CAB=shadervariants.unity3d=<hash>`.
 
 ## License
 

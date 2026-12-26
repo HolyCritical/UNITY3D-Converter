@@ -1,16 +1,13 @@
 @echo off
-rem Launch the local u3dconv drag-and-drop UI and open it in the browser.
+rem Open the converter in the browser. Drop a pack on this file to load it.
 setlocal
 cd /d "%~dp0"
 
 if not exist ".venv\Scripts\python.exe" (
-    echo.
-    echo   [!] Setup is not complete.
-    echo       Run install-dependencies.bat first, then start this again.
-    echo.
-    pause
-    exit /b 1
+    set "NOPAUSE=1"
+    call "%~dp0install-dependencies.bat"
+    if errorlevel 1 pause & exit /b 1
 )
 
-".venv\Scripts\python.exe" -m u3dconv.web --port 8765
+".venv\Scripts\python.exe" -m u3dconv.web %1
 if errorlevel 1 pause

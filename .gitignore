@@ -6,11 +6,13 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+obf_out/
 .pyarmor/
 pyarmor.bug.log
 
 # --- private plain source (this repo ships the obfuscated build only) ---
 source-plain/
+tests/
 
 # --- local test artifacts ---
 .playwright-mcp/
